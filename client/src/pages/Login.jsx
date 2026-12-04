@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import { login } from '../store/slices/authSlice'
+import api from '../services/api'
 
 const Login = () => {
   const dispatch = useDispatch()
@@ -9,28 +10,38 @@ const Login = () => {
 
   const [formData, setFormData] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
-
-  // Mock users for testing 
-  const mockUsers = [
-    { id: 1, name: 'Admin User', email: 'admin@stylehub.com', password: 'admin123', role: 'admin' },
-    { id: 2, name: 'John Doe', email: 'john@gmail.com', password: 'john123', role: 'customer' },
-  ]
+  const [loading, setLoading] = useState(false)
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
     setError('')
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    const found = mockUsers.find(
-      (u) => u.email === formData.email && u.password === formData.password
-    )
-    if (found) {
-      dispatch(login(found))
-      found.role === 'admin' ? navigate('/admin/dashboard') : navigate('/')
-    } else {
-      setError('Invalid email or password')
+
+    if (!formData.email.trim() || !formData.password) {
+      setError('Email and password are required')
+      return
+    }
+
+    setLoading(true)
+    try {
+      const { data } = await api.post('/auth/login', {
+        email: formData.email.trim(),
+        password: formData.password,
+      })
+
+      dispatch(login({ user: data.user, token: data.token }))
+      data.user.role === 'admin' ? navigate('/admin/dashboard') : navigate('/')
+    } catch (err) {
+      if (err.response) {
+        setError(err.response.data.message || 'Login failed')
+      } else {
+        setError('Cannot reach the server. Is the backend running?')
+      }
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -52,7 +63,7 @@ const Login = () => {
         )}
 
         {/* Form */}
-        <div className="flex flex-col gap-4">
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
           <div>
             <label className="text-sm text-zinc-400 mb-1 block">Email</label>
             <input
@@ -78,12 +89,13 @@ const Login = () => {
           </div>
 
           <button
-            onClick={handleSubmit}
-            className="w-full bg-pink-600 hover:bg-pink-700 text-white font-semibold py-2.5 rounded-lg transition mt-2"
+            type="submit"
+            disabled={loading}
+            className="w-full bg-pink-600 hover:bg-pink-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-lg transition mt-2"
           >
-            Login
+            {loading ? 'Logging in...' : 'Login'}
           </button>
-        </div>
+        </form>
 
         {/* Footer */}
         <p className="text-center text-zinc-500 text-sm mt-6">
@@ -92,13 +104,6 @@ const Login = () => {
             Register
           </Link>
         </p>
-
-        {/* Test Credentials Hint */}
-        <div className="mt-6 bg-zinc-800 rounded-lg p-3 text-xs text-zinc-400">
-          <p className="font-semibold text-zinc-300 mb-1">Test Credentials:</p>
-          <p>👤 Customer: john@gmail.com / john123</p>
-          <p>🔧 Admin: admin@stylehub.com / admin123</p>
-        </div>
 
       </div>
     </div>

@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import { login } from '../store/slices/authSlice'
+import api from '../services/api'
+
+const EMAIL_REGEX = /^\S+@\S+\.\S+$/
 
 const Register = () => {
   const dispatch = useDispatch()
@@ -14,38 +17,54 @@ const Register = () => {
     confirmPassword: '',
   })
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
     setError('')
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
 
-    if (!formData.name || !formData.email || !formData.password || !formData.confirmPassword) {
+    // Frontend validation (the backend validates again)
+    if (!formData.name.trim() || !formData.email.trim() || !formData.password || !formData.confirmPassword) {
       setError('All fields are required')
       return
     }
-    if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match')
+    if (!EMAIL_REGEX.test(formData.email.trim())) {
+      setError('Please enter a valid email')
       return
     }
     if (formData.password.length < 6) {
       setError('Password must be at least 6 characters')
       return
     }
-
-    // Register and auto login as customer
-    const newUser = {
-      id: Date.now(),
-      name: formData.name,
-      email: formData.email,
-      role: 'customer',
+    if (formData.password !== formData.confirmPassword) {
+      setError('Passwords do not match')
+      return
     }
 
-    dispatch(login(newUser))
-    navigate('/')
+    setLoading(true)
+    try {
+      // confirmPassword is only for the form: the server never needs it
+      const { data } = await api.post('/auth/register', {
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        password: formData.password,
+      })
+
+      dispatch(login({ user: data.user, token: data.token }))
+      navigate('/')
+    } catch (err) {
+      if (err.response) {
+        setError(err.response.data.message || 'Registration failed')
+      } else {
+        setError('Cannot reach the server. Is the backend running?')
+      }
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -66,7 +85,7 @@ const Register = () => {
         )}
 
         {/* Form */}
-        <div className="flex flex-col gap-4">
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
           <div>
             <label className="text-sm text-zinc-400 mb-1 block">Full Name</label>
             <input
@@ -116,12 +135,13 @@ const Register = () => {
           </div>
 
           <button
-            onClick={handleSubmit}
-            className="w-full bg-pink-600 hover:bg-pink-700 text-white font-semibold py-2.5 rounded-lg transition mt-2"
+            type="submit"
+            disabled={loading}
+            className="w-full bg-pink-600 hover:bg-pink-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-lg transition mt-2"
           >
-            Create Account
+            {loading ? 'Creating account...' : 'Create Account'}
           </button>
-        </div>
+        </form>
 
         {/* Footer */}
         <p className="text-center text-zinc-500 text-sm mt-6">
