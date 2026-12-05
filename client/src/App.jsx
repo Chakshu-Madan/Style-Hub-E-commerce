@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import { ProtectedRoute, AdminRoute } from './components/ProtectedRoute'
@@ -10,8 +12,22 @@ import Register from './pages/Register'
 import Dashboard from './pages/admin/Dashboard'
 import ManageProducts from './pages/admin/ManageProducts'
 import ChatWidget from './components/ChatWidget';
+import api from './services/api'
+import { setUser, finishChecking } from './store/slices/authSlice'
 
 function App() {
+  const dispatch = useDispatch()
+  const token = useSelector((state) => state.auth.token)
+
+  useEffect(() => {
+    if (!token) return
+
+    api
+      .get('/auth/me')
+      .then((res) => dispatch(setUser(res.data.user)))
+      .catch(() => dispatch(finishChecking()))
+  }, [])
+
   return (
     <>
     <BrowserRouter>
