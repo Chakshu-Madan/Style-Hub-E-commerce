@@ -24,18 +24,80 @@ const categoryExists = async (id) => {
   return !!(await Category.exists({ _id: id }));
 };
 
+// Treat user text as plain text, not as a regular expression
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Allowed sort options. _id is a tie-breaker so pages stay stable when values are equal.
+const SORT_OPTIONS = {
+  newest: { createdAt: -1, _id: 1 },
+  "price-asc": { price: 1, _id: 1 },
+  "price-desc": { price: -1, _id: 1 },
+};
+
+const DEFAULT_LIMIT = 12;
+const MAX_LIMIT = 50;
+
+// GET /api/products  (public)
 export const getProducts = async (req, res, next) => {
   try {
-    const products = await Product.find()
-      .populate("category", "name slug")
-      .sort({ createdAt: -1 });
+    const { search, category, sort } = req.query;
+    const filter = {};
 
-    res.status(200).json({ success: true, count: products.length, products });
+    if (typeof search === "string" && search.trim()) {
+      filter.name = { $regex: escapeRegex(search.trim()), $options: "i" };
+    }
+
+    if (typeof category === "string" && category.trim()) {
+      const categoryDoc = await Category.findOne({
+        slug: category.trim().toLowerCase(),
+      });
+
+      if (!categoryDoc) {
+        return res.status(200).json({
+          success: true,
+          count: 0,
+          total: 0,
+          page: 1,
+          pages: 0,
+          products: [],
+        });
+      }
+      filter.category = categoryDoc._id;
+    }
+
+    const sortBy =
+      typeof sort === "string" && Object.hasOwn(SORT_OPTIONS, sort)
+        ? SORT_OPTIONS[sort]
+        : SORT_OPTIONS.newest;
+
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(
+      Math.max(parseInt(req.query.limit, 10) || DEFAULT_LIMIT, 1),
+      MAX_LIMIT,
+    );
+
+    const total = await Product.countDocuments(filter);
+
+    const products = await Product.find(filter)
+      .populate("category", "name slug")
+      .sort(sortBy)
+      .skip((page - 1) * limit)
+      .limit(limit);
+
+    res.status(200).json({
+      success: true,
+      count: products.length,
+      total,
+      page,
+      pages: Math.ceil(total / limit),
+      products,
+    });
   } catch (error) {
     next(error);
   }
 };
 
+// GET /api/products/:id  (public)
 export const getProductById = async (req, res, next) => {
   try {
     const product = await Product.findById(req.params.id).populate(
@@ -55,6 +117,7 @@ export const getProductById = async (req, res, next) => {
   }
 };
 
+// POST /api/products  (admin)
 export const createProduct = async (req, res, next) => {
   try {
     const data = pickAllowed(req.body || {});
@@ -74,6 +137,7 @@ export const createProduct = async (req, res, next) => {
   }
 };
 
+// PUT /api/products/:id  (admin)
 export const updateProduct = async (req, res, next) => {
   try {
     const product = await Product.findById(req.params.id);
@@ -101,6 +165,7 @@ export const updateProduct = async (req, res, next) => {
   }
 };
 
+// DELETE /api/products/:id  (admin)
 export const deleteProduct = async (req, res, next) => {
   try {
     const product = await Product.findById(req.params.id);

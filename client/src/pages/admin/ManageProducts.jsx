@@ -31,7 +31,7 @@ const ManageProducts = () => {
     const fetchData = async () => {
       try {
         const [productsRes, categoriesRes] = await Promise.all([
-          api.get('/products'),
+          api.get('/products', { params: { limit: 50 } }),
           api.get('/categories'),
         ])
         setProducts(productsRes.data.products)

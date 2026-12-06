@@ -18,7 +18,7 @@ const Dashboard = () => {
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const res = await api.get('/products')
+        const res = await api.get('/products', { params: { limit: 50 } })
         setItems(res.data.products)
       } catch (err) {
         setError(
