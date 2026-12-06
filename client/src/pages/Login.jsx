@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import { login } from '../store/slices/authSlice'
 import api from '../services/api'
@@ -7,6 +7,7 @@ import api from '../services/api'
 const Login = () => {
   const dispatch = useDispatch()
   const navigate = useNavigate()
+  const location = useLocation()
 
   const [formData, setFormData] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
@@ -33,7 +34,9 @@ const Login = () => {
       })
 
       dispatch(login({ user: data.user, token: data.token }))
-      data.user.role === 'admin' ? navigate('/admin/dashboard') : navigate('/')
+      data.user.role === 'admin'
+        ? navigate('/admin/dashboard')
+        : navigate(location.state?.from || '/')
     } catch (err) {
       if (err.response) {
         setError(err.response.data.message || 'Login failed')

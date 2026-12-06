@@ -1,21 +1,22 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { useDispatch } from 'react-redux'
+import { useSelector } from 'react-redux'
 import api from '../services/api'
-import { addToCart } from '../store/slices/cartSlice'
-import { toCartItem } from '../utils/toCartItem'
+import { useShopActions } from '../hooks/useShopActions'
 
 const ProductDetail = () => {
   const { id } = useParams()
   const navigate = useNavigate()
-  const dispatch = useDispatch()
+  const { addToCart, toggleWishlist } = useShopActions()
+  const wishlistProducts = useSelector((state) => state.wishlist.products)
 
   const [product, setProduct] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [selectedImage, setSelectedImage] = useState(0)
   const [quantity, setQuantity] = useState(1)
-  const [added, setAdded] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [feedback, setFeedback] = useState(null) // { type, text }
 
   useEffect(() => {
     let ignore = false
@@ -26,6 +27,7 @@ const ProductDetail = () => {
       setProduct(null)
       setSelectedImage(0)
       setQuantity(1)
+      setFeedback(null)
 
       try {
         const { data } = await api.get(`/products/${id}`)
@@ -49,13 +51,24 @@ const ProductDetail = () => {
     }
   }, [id])
 
-  const handleAddToCart = () => {
-    // the Redux cart adds one at a time (Phase 7 replaces this with a database cart)
-    for (let i = 0; i < quantity; i++) {
-      dispatch(addToCart(toCartItem(product)))
+  const inWishlist = product ? wishlistProducts.some((p) => p._id === product._id) : false
+
+  const handleAddToCart = async () => {
+    setBusy(true)
+    setFeedback(null)
+    const result = await addToCart(product._id, quantity) // one request with the chosen quantity
+    setBusy(false)
+
+    if (result.ok) {
+      setFeedback({ type: 'success', text: `Added ${quantity} to your cart` })
+    } else if (result.message) {
+      setFeedback({ type: 'error', text: result.message })
     }
-    setAdded(true)
-    setTimeout(() => setAdded(false), 2000)
+  }
+
+  const handleWishlist = async () => {
+    const result = await toggleWishlist(product._id, inWishlist)
+    if (result.message) setFeedback({ type: 'error', text: result.message })
   }
 
   if (loading) {
@@ -121,9 +134,20 @@ const ProductDetail = () => {
 
         {/* Info */}
         <div className="flex flex-col gap-4">
-          <span className="text-pink-400 text-sm uppercase tracking-wide">
-            {product.category?.name}
-          </span>
+          <div className="flex items-center justify-between">
+            <span className="text-pink-400 text-sm uppercase tracking-wide">
+              {product.category?.name}
+            </span>
+            <button
+              onClick={handleWishlist}
+              className="text-sm text-zinc-300 hover:text-pink-400 transition flex items-center gap-2"
+            >
+              <span className={`text-xl ${inWishlist ? 'text-pink-500' : 'text-zinc-400'}`}>
+                {inWishlist ? '♥' : '♡'}
+              </span>
+              {inWishlist ? 'In your wishlist' : 'Add to wishlist'}
+            </button>
+          </div>
 
           <h1 className="text-2xl font-bold text-white">{product.name}</h1>
 
@@ -170,13 +194,29 @@ const ProductDetail = () => {
           {/* Add to Cart */}
           <button
             onClick={handleAddToCart}
-            disabled={outOfStock}
-            className={`mt-4 py-3 rounded-xl font-semibold text-white transition disabled:bg-zinc-700 disabled:text-zinc-500 disabled:cursor-not-allowed ${
-              added ? 'bg-green-600 hover:bg-green-700' : 'bg-pink-600 hover:bg-pink-700'
-            }`}
+            disabled={outOfStock || busy}
+            className="mt-4 py-3 rounded-xl font-semibold text-white transition bg-pink-600 hover:bg-pink-700 disabled:bg-zinc-700 disabled:text-zinc-500 disabled:cursor-not-allowed"
           >
-            {outOfStock ? 'Out of Stock' : added ? '✓ Added to Cart!' : 'Add to Cart'}
+            {outOfStock ? 'Out of Stock' : busy ? 'Adding...' : 'Add to Cart'}
           </button>
+
+          {feedback && (
+            <p
+              className={`text-sm ${
+                feedback.type === 'success' ? 'text-green-400' : 'text-red-400'
+              }`}
+            >
+              {feedback.text}
+              {feedback.type === 'success' && (
+                <>
+                  {' '}
+                  <Link to="/cart" className="underline">
+                    View cart
+                  </Link>
+                </>
+              )}
+            </p>
+          )}
 
         </div>
       </div>

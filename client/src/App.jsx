@@ -7,6 +7,7 @@ import Home from './pages/Home'
 import Products from './pages/Products'
 import ProductDetail from './pages/ProductDetail'
 import Cart from './pages/Cart'
+import Wishlist from './pages/Wishlist'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/admin/Dashboard'
@@ -14,11 +15,14 @@ import ManageProducts from './pages/admin/ManageProducts'
 import ChatWidget from './components/ChatWidget';
 import api from './services/api'
 import { setUser, finishChecking } from './store/slices/authSlice'
+import { fetchCart, resetCart } from './store/slices/cartSlice'
+import { fetchWishlist, resetWishlist } from './store/slices/wishlistSlice'
 
 function App() {
   const dispatch = useDispatch()
-  const token = useSelector((state) => state.auth.token)
+  const { token, isAuthenticated, checking } = useSelector((state) => state.auth)
 
+  // On startup, ask the server who this token belongs to
   useEffect(() => {
     if (!token) return
 
@@ -26,7 +30,20 @@ function App() {
       .get('/auth/me')
       .then((res) => dispatch(setUser(res.data.user)))
       .catch(() => dispatch(finishChecking()))
+    // A 401 is handled by the interceptor in api.js (it logs the user out)
   }, [])
+
+  // Load the user's cart and wishlist once they are logged in (and verified).
+  // On logout, empty them from the screen (they stay safe in the database).
+  useEffect(() => {
+    if (isAuthenticated && !checking) {
+      dispatch(fetchCart())
+      dispatch(fetchWishlist())
+    } else if (!isAuthenticated) {
+      dispatch(resetCart())
+      dispatch(resetWishlist())
+    }
+  }, [isAuthenticated, checking, dispatch])
 
   return (
     <>
@@ -42,6 +59,9 @@ function App() {
         {/* Customer Protected */}
         <Route path="/cart" element={
           <ProtectedRoute><Cart /></ProtectedRoute>
+        } />
+        <Route path="/wishlist" element={
+          <ProtectedRoute><Wishlist /></ProtectedRoute>
         } />
 
         {/* Admin Protected */}

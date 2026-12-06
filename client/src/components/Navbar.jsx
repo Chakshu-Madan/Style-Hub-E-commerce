@@ -6,9 +6,8 @@ const Navbar = () => {
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const { isAuthenticated, user } = useSelector((state) => state.auth)
-  const cartItems = useSelector((state) => state.cart.items)
-
-  const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0)
+  const cartCount = useSelector((state) => state.cart.itemCount)
+  const wishlistCount = useSelector((state) => state.wishlist.products.length)
 
   const handleLogout = () => {
     dispatch(logout())
@@ -39,12 +38,24 @@ const Navbar = () => {
         {/* Right Side */}
         <div className="flex items-center gap-4">
 
+          {/* Wishlist */}
+          {isAuthenticated && (
+            <Link to="/wishlist" className="relative" aria-label="Wishlist">
+              <span className="text-2xl text-pink-500">♥</span>
+              {wishlistCount > 0 && (
+                <span className="absolute -top-2 -right-2 bg-pink-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                  {wishlistCount}
+                </span>
+              )}
+            </Link>
+          )}
+
           {/* Cart */}
-          <Link to="/cart" className="relative">
+          <Link to="/cart" className="relative" aria-label="Cart">
             <span className="text-2xl">🛒</span>
-            {totalItems > 0 && (
+            {cartCount > 0 && (
               <span className="absolute -top-2 -right-2 bg-pink-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                {totalItems}
+                {cartCount}
               </span>
             )}
           </Link>
