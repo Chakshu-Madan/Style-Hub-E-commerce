@@ -1,28 +1,35 @@
-import { useEffect } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import axios from 'axios'
-import { setProducts, setLoading } from '../store/slices/productSlice'
+import api from '../services/api'
 import ProductCard from '../components/ProductCard'
 
 const Home = () => {
-  const dispatch = useDispatch()
-  const { items, loading } = useSelector((state) => state.products)
+  const [featured, setFeatured] = useState([])
+  const [categories, setCategories] = useState([])
+  const [totalProducts, setTotalProducts] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    if (items.length === 0) {
-      const fetch = async () => {
-        dispatch(setLoading(true))
-        const res = await axios.get('https://fakestoreapi.com/products')
-        dispatch(setProducts(res.data))
-        dispatch(setLoading(false))
+    const fetchData = async () => {
+      try {
+        const [productsRes, categoriesRes] = await Promise.all([
+          api.get('/products', { params: { limit: 4 } }), // newest 4
+          api.get('/categories'),
+        ])
+        setFeatured(productsRes.data.products)
+        setTotalProducts(productsRes.data.total)
+        setCategories(categoriesRes.data.categories)
+      } catch (err) {
+        setError(
+          err.response?.data?.message || 'Could not load products. Is the backend running?'
+        )
+      } finally {
+        setLoading(false)
       }
-      fetch()
     }
+    fetchData()
   }, [])
-
-  const featured = items.slice(0, 4)
-  const categories = [...new Set(items.map((p) => p.category))]
 
   return (
     <div>
@@ -61,7 +68,9 @@ const Home = () => {
       <section className="bg-zinc-900 border-y border-zinc-800 py-6">
         <div className="max-w-5xl mx-auto px-4 grid grid-cols-3 text-center gap-4">
           <div>
-            <p className="text-2xl font-bold text-pink-500">500+</p>
+            <p className="text-2xl font-bold text-pink-500">
+              {totalProducts === null ? '—' : totalProducts}
+            </p>
             <p className="text-zinc-400 text-sm">Products</p>
           </div>
           <div>
@@ -76,38 +85,50 @@ const Home = () => {
       </section>
 
       {/* Categories */}
-      <section className="max-w-7xl mx-auto px-4 py-16">
-        <h2 className="text-2xl font-bold text-white mb-6">Shop by Category</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {categories.map((cat) => (
-            <Link
-              key={cat}
-              to={`/products`}
-              className="bg-zinc-900 border border-zinc-800 hover:border-pink-500 rounded-2xl p-6 text-center transition group"
-            >
-              <p className="text-white font-medium capitalize group-hover:text-pink-400 transition">
-                {cat}
-              </p>
-            </Link>
-          ))}
-        </div>
-      </section>
+      {categories.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 py-16">
+          <h2 className="text-2xl font-bold text-white mb-6">Shop by Category</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {categories.map((cat) => (
+              <Link
+                key={cat._id}
+                to={`/products?category=${cat.slug}`}
+                className="bg-zinc-900 border border-zinc-800 hover:border-pink-500 rounded-2xl p-6 text-center transition group"
+              >
+                <p className="text-white font-medium group-hover:text-pink-400 transition">
+                  {cat.name}
+                </p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Featured Products */}
-      <section className="max-w-7xl mx-auto px-4 pb-16">
+      <section className="max-w-7xl mx-auto px-4 py-16">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold text-white">Featured Products</h2>
+          <h2 className="text-2xl font-bold text-white">New Arrivals</h2>
           <Link to="/products" className="text-pink-400 hover:underline text-sm">
             View All →
           </Link>
         </div>
 
-        {loading ? (
-          <div className="text-center py-12 text-zinc-400">Loading...</div>
-        ) : (
+        {loading && <div className="text-center py-12 text-zinc-400">Loading...</div>}
+
+        {error && (
+          <div className="bg-red-500/10 border border-red-500 text-red-400 px-4 py-3 rounded-lg">
+            {error}
+          </div>
+        )}
+
+        {!loading && !error && featured.length === 0 && (
+          <div className="text-center py-12 text-zinc-400">No products available yet.</div>
+        )}
+
+        {!loading && !error && featured.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
             {featured.map((product) => (
-              <ProductCard key={product.id} product={product} />
+              <ProductCard key={product._id} product={product} />
             ))}
           </div>
         )}
@@ -116,9 +137,11 @@ const Home = () => {
       {/* Banner */}
       <section className="bg-gradient-to-r from-pink-900 to-zinc-900 py-16 px-4 text-center">
         <h2 className="text-3xl font-bold text-white mb-3">
-          Get 20% Off Your First Order
+          Create Your StyleHub Account
         </h2>
-        <p className="text-zinc-300 mb-6">Sign up today and unlock exclusive deals.</p>
+        <p className="text-zinc-300 mb-6">
+          Save your cart, keep a wishlist and track your orders.
+        </p>
         <Link
           to="/register"
           className="bg-white text-pink-600 font-semibold px-8 py-3 rounded-full hover:bg-zinc-100 transition"
