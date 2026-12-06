@@ -1,0 +1,11 @@
+$kind: http-request
+name: Cancel the same order again -> 400
+url: "{{baseUrl}}/orders/{{order2Id}}/cancel"
+method: PATCH
+headers:
+  Authorization: Bearer {{customerToken}}
+scripts:
+  - type: afterResponse
+    code: pm.test("Status is 400", function () { pm.response.to.have.status(400); });
+    language: text/javascript
+order: 6000

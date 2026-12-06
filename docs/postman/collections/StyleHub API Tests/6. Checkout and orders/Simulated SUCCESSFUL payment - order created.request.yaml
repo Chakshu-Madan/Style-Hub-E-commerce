@@ -1,0 +1,25 @@
+$kind: http-request
+name: Simulated SUCCESSFUL payment -> order created
+url: "{{baseUrl}}/orders"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{customerToken}}
+body:
+  type: json
+  content: |-
+    {
+      "addressId": "{{addressId}}",
+      "paymentMethod": "mock_card",
+      "simulatePayment": "success"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", function () { pm.response.to.have.status(201); });
+      const o = pm.response.json().order;
+      pm.test("Totals calculated by server", function () { pm.expect(o.totalPrice).to.eql(94); });
+      pm.test("Paid and placed", function () { pm.expect(o.paymentStatus).to.eql("paid"); pm.expect(o.orderStatus).to.eql("placed"); });
+      pm.collectionVariables.set("orderId", o._id);
+    language: text/javascript
+order: 7000

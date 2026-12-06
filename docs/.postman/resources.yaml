@@ -1,0 +1,11 @@
+# Use this workspace to collaborate
+workspace:
+  id: 65bfc3ea-8a8e-4657-8898-5d85c976d69d
+
+localResources:
+  collections:
+    - ../StyleHub.postman_collection.json
+
+cloudResources:
+  collections:
+    ../postman/collections/StyleHub API Tests: 472814d2-f149-4e04-8767-7d0149b2b74c

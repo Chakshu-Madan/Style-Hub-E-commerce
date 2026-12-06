@@ -6,7 +6,9 @@ const getStoredAuth = () => {
     const token = localStorage.getItem("token");
     const user = JSON.parse(localStorage.getItem("user"));
     if (token && user) return { token, user };
-  } catch {}
+  } catch {
+    // corrupted storage: fall through and clear it below
+  }
   localStorage.removeItem("token");
   localStorage.removeItem("user");
   return { token: null, user: null };

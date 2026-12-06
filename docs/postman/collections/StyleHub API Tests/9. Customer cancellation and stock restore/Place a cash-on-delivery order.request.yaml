@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{baseUrl}}/orders"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{customerToken}}
+body:
+  type: json
+  content: |-
+    {
+      "addressId": "{{addressId}}",
+      "paymentMethod": "cod"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", function () { pm.response.to.have.status(201); });
+      const o = pm.response.json().order;
+      pm.test("COD payment is pending", function () { pm.expect(o.paymentStatus).to.eql("pending"); });
+      pm.collectionVariables.set("order2Id", o._id);
+    language: text/javascript
+order: 2000

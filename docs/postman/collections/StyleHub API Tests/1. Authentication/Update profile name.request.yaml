@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/profile"
+method: PUT
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{customerToken}}
+body:
+  type: json
+  content: |-
+    {
+      "name": "Renamed Customer"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", function () { pm.response.to.have.status(200); });
+      pm.test("Name changed", function () { pm.expect(pm.response.json().user.name).to.eql("Renamed Customer"); });
+    language: text/javascript
+order: 13000

@@ -1,0 +1,11 @@
+$kind: http-request
+name: Another customer cancels this order -> 404
+url: "{{baseUrl}}/orders/{{orderId}}/cancel"
+method: PATCH
+headers:
+  Authorization: Bearer {{customer2Token}}
+scripts:
+  - type: afterResponse
+    code: pm.test("Status is 404", function () { pm.response.to.have.status(404); });
+    language: text/javascript
+order: 14000

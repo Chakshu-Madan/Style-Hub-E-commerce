@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/me"
+method: GET
+headers:
+  Authorization: Bearer {{customerToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", function () { pm.response.to.have.status(200); });
+      pm.test("Email matches", function () { pm.expect(pm.response.json().user.email).to.eql(pm.collectionVariables.get("custEmail")); });
+    language: text/javascript
+order: 10000

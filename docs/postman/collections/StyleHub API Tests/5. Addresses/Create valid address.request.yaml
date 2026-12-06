@@ -1,0 +1,27 @@
+$kind: http-request
+url: "{{baseUrl}}/addresses"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{customerToken}}
+body:
+  type: json
+  content: |-
+    {
+      "fullName": "Test Customer",
+      "phone": "9876543210",
+      "line1": "1 Test Road",
+      "line2": "Near Park",
+      "city": "Delhi",
+      "state": "Delhi",
+      "postalCode": "110001"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", function () { pm.response.to.have.status(201); });
+      const a = pm.response.json().address;
+      pm.test("First address becomes default", function () { pm.expect(a.isDefault).to.eql(true); });
+      pm.collectionVariables.set("addressId", a._id);
+    language: text/javascript
+order: 3000

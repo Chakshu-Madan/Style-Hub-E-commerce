@@ -1,0 +1,9 @@
+$kind: http-request
+name: Product with unknown id -> 404
+url: "{{baseUrl}}/products/64b000000000000000000001"
+method: GET
+scripts:
+  - type: afterResponse
+    code: pm.test("Status is 404", function () { pm.response.to.have.status(404); });
+    language: text/javascript
+order: 8000

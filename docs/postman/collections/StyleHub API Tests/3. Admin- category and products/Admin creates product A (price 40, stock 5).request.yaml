@@ -1,0 +1,26 @@
+$kind: http-request
+url: "{{baseUrl}}/products"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{adminToken}}
+body:
+  type: json
+  content: |-
+    {
+      "name": "Postman Product A",
+      "description": "Test product A",
+      "price": 40,
+      "images": [
+        "https://example.com/a.jpg"
+      ],
+      "category": "{{categoryId}}",
+      "stock": 5
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", function () { pm.response.to.have.status(201); });
+      pm.collectionVariables.set("productId", pm.response.json().product._id);
+    language: text/javascript
+order: 2000

@@ -1,0 +1,9 @@
+$kind: http-request
+name: "No token: view orders -> 401"
+url: "{{baseUrl}}/orders/my-orders"
+method: GET
+scripts:
+  - type: afterResponse
+    code: pm.test("Status is 401", function () { pm.response.to.have.status(401); });
+    language: text/javascript
+order: 6000

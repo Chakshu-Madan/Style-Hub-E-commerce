@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/admin/dashboard"
+method: GET
+headers:
+  Authorization: Bearer {{adminToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", function () { pm.response.to.have.status(200); });
+      const s = pm.response.json().stats;
+      pm.test("Has real numbers", function () { pm.expect(s.totalOrders).to.be.at.least(2); pm.expect(s.totalRevenue).to.be.at.least(94); pm.expect(s.salesByDay.length).to.eql(7); });
+    language: text/javascript
+order: 1000

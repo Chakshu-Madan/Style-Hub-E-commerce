@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { updateItem, removeItem, clearCart } from '../store/slices/cartSlice'
 
 const Cart = () => {
   const dispatch = useDispatch()
+  const navigate = useNavigate()
   const { items, subtotal, itemCount, loading } = useSelector((state) => state.cart)
 
   const [busy, setBusy] = useState(false)
@@ -157,12 +158,11 @@ const Cart = () => {
               <span>Items ({itemCount})</span>
               <span>${subtotal.toFixed(2)}</span>
             </div>
-            <div className="flex justify-between">
-              <span>Shipping</span>
-              <span className="text-green-400">Free</span>
+            <div className="flex justify-between text-zinc-500 text-xs">
+              <span>Shipping and tax are calculated at checkout</span>
             </div>
             <div className="border-t border-zinc-700 pt-3 flex justify-between text-white font-bold text-base">
-              <span>Total</span>
+              <span>Subtotal</span>
               <span>${subtotal.toFixed(2)}</span>
             </div>
           </div>
@@ -173,14 +173,13 @@ const Cart = () => {
             </p>
           )}
 
-          {/* Checkout is built in Phase 8 */}
           <button
-            disabled
-            className="w-full bg-pink-600 text-white font-semibold py-3 rounded-xl mt-6 opacity-50 cursor-not-allowed"
+            onClick={() => navigate('/checkout')}
+            disabled={busy || stockProblem}
+            className="w-full bg-pink-600 hover:bg-pink-700 text-white font-semibold py-3 rounded-xl mt-6 transition disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Proceed to Checkout
           </button>
-          <p className="text-zinc-500 text-xs text-center mt-2">Checkout is coming in the next phase.</p>
         </div>
 
       </div>

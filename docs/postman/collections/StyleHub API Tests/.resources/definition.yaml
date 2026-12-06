@@ -1,0 +1,17 @@
+$kind: collection
+description: Run the whole collection in order with the Collection Runner. Set adminEmail and adminPassword in the collection variables first.
+variables:
+  baseUrl: http://localhost:5000/api
+  adminEmail: ""
+  adminPassword: ""
+  custEmail: ""
+  garbageToken: this.is.not-a-token
+  customerToken: ""
+  customer2Token: ""
+  adminToken: ""
+  categoryId: ""
+  productId: ""
+  productBId: ""
+  addressId: ""
+  orderId: ""
+  order2Id: ""

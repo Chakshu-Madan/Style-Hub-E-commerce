@@ -1,0 +1,21 @@
+$kind: http-request
+name: Checkout with out-of-stock item -> 400
+url: "{{baseUrl}}/orders"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{customerToken}}
+body:
+  type: json
+  content: |-
+    {
+      "addressId": "{{addressId}}",
+      "paymentMethod": "cod"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 400", function () { pm.response.to.have.status(400); });
+      pm.test("Message mentions stock", function () { pm.expect(pm.response.json().message.toLowerCase()).to.include("stock"); });
+    language: text/javascript
+order: 3000

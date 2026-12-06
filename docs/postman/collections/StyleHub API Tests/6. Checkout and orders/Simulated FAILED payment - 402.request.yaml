@@ -1,0 +1,20 @@
+$kind: http-request
+name: Simulated FAILED payment -> 402
+url: "{{baseUrl}}/orders"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{customerToken}}
+body:
+  type: json
+  content: |-
+    {
+      "addressId": "{{addressId}}",
+      "paymentMethod": "mock_card",
+      "simulatePayment": "failure"
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test("Status is 402", function () { pm.response.to.have.status(402); });
+    language: text/javascript
+order: 5000

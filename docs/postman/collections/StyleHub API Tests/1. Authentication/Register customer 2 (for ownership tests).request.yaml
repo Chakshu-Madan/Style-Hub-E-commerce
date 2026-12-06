@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Second Customer",
+      "email": "cust2_{{$timestamp}}@test.com",
+      "password": "Test@1234"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", function () { pm.response.to.have.status(201); });
+      pm.collectionVariables.set("customer2Token", pm.response.json().token);
+    language: text/javascript
+order: 12000

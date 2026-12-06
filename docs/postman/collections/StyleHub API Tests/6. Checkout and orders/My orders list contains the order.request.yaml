@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/orders/my-orders"
+method: GET
+headers:
+  Authorization: Bearer {{customerToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", function () { pm.response.to.have.status(200); });
+      pm.test("Order is listed", function () { const ids = pm.response.json().orders.map(o => o._id); pm.expect(ids).to.include(pm.collectionVariables.get("orderId")); });
+    language: text/javascript
+order: 11000

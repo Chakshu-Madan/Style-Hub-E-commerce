@@ -111,3 +111,71 @@ export const getMe = async (req, res) => {
     },
   });
 };
+
+// PUT /api/auth/profile   body: { name }
+export const updateProfile = async (req, res, next) => {
+  try {
+    const { name } = req.body || {};
+    if (typeof name !== "string" || name.trim().length < 2 || name.trim().length > 50) {
+      return res.status(400).json({
+        success: false,
+        message: "Name must be between 2 and 50 characters",
+      });
+    }
+
+    req.user.name = name.trim();
+    await req.user.save();
+
+    res.status(200).json({
+      success: true,
+      user: {
+        _id: req.user._id,
+        name: req.user.name,
+        email: req.user.email,
+        role: req.user.role,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// PUT /api/auth/password   body: { currentPassword, newPassword }
+export const changePassword = async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    if (typeof currentPassword !== "string" || typeof newPassword !== "string" || !currentPassword || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "Current password and new password are required",
+      });
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "New password must be at least 6 characters",
+      });
+    }
+
+    const user = await User.findById(req.user._id).select("+password");
+    if (!(await user.comparePassword(currentPassword))) {
+      // 400 (not 401): the user IS logged in, the input is just wrong
+      return res
+        .status(400)
+        .json({ success: false, message: "Current password is incorrect" });
+    }
+    if (currentPassword === newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "New password must be different from the current one",
+      });
+    }
+
+    user.password = newPassword; // hashed by the pre-save hook in the User model
+    await user.save();
+
+    res.status(200).json({ success: true, message: "Password updated" });
+  } catch (error) {
+    next(error);
+  }
+};

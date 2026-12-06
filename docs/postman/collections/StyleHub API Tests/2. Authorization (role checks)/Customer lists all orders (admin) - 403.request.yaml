@@ -1,0 +1,11 @@
+$kind: http-request
+name: Customer lists all orders (admin) -> 403
+url: "{{baseUrl}}/admin/orders"
+method: GET
+headers:
+  Authorization: Bearer {{customerToken}}
+scripts:
+  - type: afterResponse
+    code: pm.test("Status is 403", function () { pm.response.to.have.status(403); });
+    language: text/javascript
+order: 3000
